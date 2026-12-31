@@ -43,17 +43,19 @@ See [architecture](docs/architecture.md), [algorithms](docs/algorithms.md),
 
 ## Run locally with Docker Compose
 
-Requirements: Docker Compose v2 and Python 3.12 (for generating secrets).
+Requirements: Docker Compose v2 and Python 3.12.
 
 ```bash
 cp .env.example .env
-python -m datapulse generate-key
+python -c "import base64, secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
 ```
 
 Put the generated Fernet key in `.env` as `ENCRYPTION_KEY`, and replace
-`API_KEY` with a random long value. The included `.env.example` uses the
-development metadata password; override `METADATA_DB_PASSWORD` for non-demo
-deployments.
+`API_KEY` with a random long value. See [RUNBOOK.md](RUNBOOK.md) for all
+startup, dashboard, demo, testing, troubleshooting, and shutdown steps. The
+`.env.example` contains placeholders; replace `METADATA_DB_PASSWORD`,
+`API_KEY`, and `ENCRYPTION_KEY` before starting. Keep the metadata password
+stable while reusing its persistent volume.
 
 ```bash
 docker compose up --build
@@ -122,24 +124,8 @@ restrict network access to the metadata database.
 
 ## Tests and checks
 
-```bash
-pytest --cov=datapulse --cov-report=term-missing
-ruff check .
-```
-
-Unit tests do not require a database. For PostgreSQL source integration tests:
-
-```bash
-docker compose -f docker-compose.test.yml up -d
-DATABASE_URL=postgresql+psycopg://datapulse:test-only@localhost:55432/datapulse_test \
-  .venv/bin/alembic upgrade head
-TEST_SOURCE_DATABASE_URL=postgresql://demo_ro:demo-readonly@localhost:55433/shop \
-  .venv/bin/pytest
-docker compose -f docker-compose.test.yml down
-```
-
-The final verification report distinguishes checks actually executed from
-environment blockers; successful unit tests alone are not full integration.
+See [RUNBOOK.md](RUNBOOK.md) for the unit checks and the complete PostgreSQL
+integration-test setup, including all required local test database URLs.
 
 ## Product limitations
 
